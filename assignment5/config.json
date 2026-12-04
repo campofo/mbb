@@ -1,0 +1,33 @@
+{
+  "decoder": {
+    "add": -3,
+    "xor": 88
+  },
+  "api_names": [
+    "InternetOpenA",
+    "InternetConnectA",
+    "HttpOpenRequestA",
+    "HttpSendRequestA",
+    "InternetReadFile",
+    "wininet.dll"
+  ],
+  "c2": {
+    "host": "node90.harbor.example.org",
+    "port": 80,
+    "user_agent": "Mozilla/5.0 (compatible; LanternSync/3.0)",
+    "path_prefix": "/t/beat.jsp?k=",
+    "verb": "GET"
+  },
+  "reply": {
+    "marker": "%_+?",
+    "xor_key": 17
+  },
+  "commands": {
+    "sleep": "WAIT",
+    "exit": "QUIT"
+  },
+  "sandbox": {
+    "sleep_ms": 3000
+  },
+  "captured_reply_plaintext": "WAIT 300"
+}

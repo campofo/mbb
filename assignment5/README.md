@@ -4,6 +4,8 @@ Drafts written from a static read of the sample (never run). Due 5 December 2026
 
 | File | Status |
 |---|---|
+| `config.json` | Filled from the analysis; check each value in Binary Ninja |
+| `decoding.csv` | 10 rows, every row checked against the sample bytes |
 | `iocs.csv` | Draft: 11 defanged indicators with strength, lifespan, false-positive risk and evidence |
 | `attack_mapping.csv` | Draft: 8 techniques, IDs checked on attack.mitre.org |
 | `report.html` / `report.pdf` | Draft report, parts A to F, BLUF and TLP:GREEN on page 1 |
