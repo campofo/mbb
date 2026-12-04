@@ -1,0 +1,9 @@
+technique_id,technique_name,evidence,confidence
+T1071.001,Application Layer Protocol: Web Protocols,"main_beacon (0x401234) calls InternetOpenA, InternetConnectA to node90[.]harbor[.]example[.]org on port 80, HttpOpenRequestA with GET and /t/beat[.]jsp?k=<n>, HttpSendRequestA and InternetReadFile to fetch commands over HTTP.",high
+T1497.003,Virtualization/Sandbox Evasion: Time Based Checks,"sandbox_sleep_check (0x4011f3) reads GetTickCount, sleeps 3000 ms, reads GetTickCount again and calls ExitProcess(0) unless more than 2399 ms passed (cmp 0x95F, ja at 0x401224).",high
+T1027.007,Obfuscated Files or Information: Dynamic API Resolution,"resolve_apis (0x4010f3) loads wininet.dll with LoadLibraryA and gets five WinINet functions with GetProcAddress, storing pointers at 0x403800-0x403810; none of them appear in the import table.",high
+T1027,Obfuscated Files or Information,"Every string the sample needs (library, API names, user agent, host, path, verb) is stored encoded in .rdata at 0x402000-0x4020b8 and is unreadable until decoded.",high
+T1140,Deobfuscate/Decode Files or Information,"decode_string (0x401000) decodes each string at run time with (byte - 0x03) XOR 0x58; the reply body is decoded with XOR 0x11 at 0x4013de.",high
+T1132.002,Data Encoding: Non-Standard Encoding,"Server replies must start with the marker %_+? and carry a body XOR-encoded with 0x11, a custom scheme rather than a standard encoding such as Base64.",moderate
+T1106,Native API,"The sample calls Windows API functions directly through function pointers: GetTickCount, Sleep and ExitProcess from the IAT and the five resolved WinINet functions.",moderate
+T1129,Shared Modules,"It loads wininet.dll at run time with LoadLibraryA (0x401119) and calls functions from it through GetProcAddress pointers.",moderate

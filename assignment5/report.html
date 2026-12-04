@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>CIS*6530 A5 report: asg5_szde33rw</title>
+<style>
+@page { size: Letter; margin: 0.75in 0.8in; }
+body { font-family: Arial, Helvetica, sans-serif; font-size: 10.5pt; line-height: 1.4; color: #1a1a1a; }
+h1 { font-size: 17pt; margin: 0 0 4pt; color: #1F4E79; }
+h2 { font-size: 13pt; color: #1F4E79; margin: 16pt 0 5pt; border-bottom: 1px solid #bbb; padding-bottom: 2pt; }
+h3 { font-size: 11pt; margin: 10pt 0 3pt; }
+p { margin: 0 0 6pt; }
+.tlp { display: inline-block; background: #000; color: #33FF00; font-weight: bold; padding: 2pt 8pt; font-size: 11pt; letter-spacing: .5pt; }
+.meta { color: #444; font-size: 9.5pt; margin: 6pt 0 10pt; }
+.bluf { border: 2px solid #1F4E79; background: #EEF4FA; padding: 8pt 11pt; margin: 8pt 0; }
+.bluf h2 { border: 0; margin: 0 0 4pt; }
+table { border-collapse: collapse; width: 100%; font-size: 9pt; margin: 4pt 0 8pt; }
+th, td { border: 1px solid #999; padding: 3pt 5pt; vertical-align: top; text-align: left; }
+th { background: #1F4E79; color: #fff; }
+code { font-family: Consolas, "Courier New", monospace; font-size: 9pt; }
+.pb { break-before: page; }
+.small { font-size: 9pt; color: #444; }
+ul, ol { margin: 0 0 6pt 16pt; padding: 0; } li { margin-bottom: 2pt; }
+</style></head><body>
+
+<span class="tlp">TLP:GREEN</span>
+<h1>LanternSync beacon (sample asg5_szde33rw): static analysis</h1>
+<div class="meta">CIS*6530 Assignment 5 · Pack szde33rw · Static analysis in Binary Ninja Free; the sample was never run · [Name] · [Student number]</div>
+
+<div class="bluf">
+<h2>Bottom line up front</h2>
+<p><b>What it is.</b> asg5_szde33rw is a small 32-bit Windows beacon, which I call LanternSync after its user agent. It hides its network code, waits 3 seconds to detect sandboxes, then contacts <code>node90[.]harbor[.]example[.]org</code> over HTTP on port 80 and obeys two commands: <code>WAIT</code> (sleep) and <code>QUIT</code> (exit). It has no persistence, does not write files and does not download or run a payload.</p>
+<p><b>What to do.</b> Block the domain and the URL pattern <code>/t/beat[.]jsp?k=</code> at the proxy. Search proxy and DNS logs for the domain, that path and the user agent <code>Mozilla/5.0 (compatible; LanternSync/3.0)</code>. Isolate and investigate any host that made the request, and find out how the file arrived, because a beacon like this usually precedes a second stage.</p>
+<p><b>How sure I am.</b> I have <b>high confidence</b> in what the sample does: it is 4 KB, and every function was read. I have <b>low confidence</b> about who is behind it, because nothing in the file points to an author.</p>
+</div>
+
+<h2>Summary</h2>
+<p>The sample is a 32-bit PE with five sections. A stub at the PE entry point (0x405000) calls the main function at 0x401234 and exits with its return value. Main resolves five WinINet functions at run time, runs a timing-based sandbox check, decodes its configuration and sends one HTTP GET request. It reads up to 255 bytes back, checks a four-byte marker, decodes the rest with XOR 0x11 and acts on <code>WAIT &lt;n&gt;</code> or <code>QUIT</code>. The captured reply in the pack decodes to <code>WAIT 300</code>, an order to sleep for 300 seconds.</p>
+
+<table>
+<tr><th>Item</th><th>Value (defanged)</th></tr>
+<tr><td>C2 host and port</td><td><code>node90[.]harbor[.]example[.]org</code>, TCP 80</td></tr>
+<tr><td>Request</td><td><code>GET hxxp://node90[.]harbor[.]example[.]org/t/beat[.]jsp?k=&lt;0-9999&gt;</code></td></tr>
+<tr><td>User agent</td><td><code>Mozilla/5.0 (compatible; LanternSync/3.0)</code></td></tr>
+<tr><td>String decoder</td><td>plain = ((encoded − 0x03) mod 256) XOR 0x58</td></tr>
+<tr><td>Reply format</td><td>marker <code>%_+?</code> (25 5F 2B 3F), then body XOR 0x11; commands WAIT and QUIT</td></tr>
+<tr><td>Sandbox check</td><td>Sleep 3000 ms; exits unless more than 2399 ms passed</td></tr>
+<tr><td>SHA-256</td><td><code>6926b270c9792b545be10130877e4f0f73167e1e0791e4c24e1ab7bf81dec334</code></td></tr>
+</table>
+
+<h2 class="pb">Analysis</h2>
+<h3>A. Orientation</h3>
+<p><b>A1.</b> The file is a PE32 for x86 (32-bit, Windows console). Its sections are <code>.text</code> (0x401000), <code>.rdata</code> (0x402000), <code>.data</code> (0x403000), <code>.idata</code> (0x404000) and an extra <code>.start</code> (0x405000). The PE header's entry point is <b>0x405000</b>, not the 0x401234 given in asg5_info.json. The code at 0x405000 is a three-instruction stub: <code>call 0x401234</code>, <code>push eax</code>, <code>call [0x404010]</code> (ExitProcess). The info file's address is therefore the real main function that the stub calls, and the two values are consistent once the stub is read (evidence/01_entry_stub.png).</p>
+<p><b>A2.</b> Binary Ninja finds the stub plus five functions, renamed as follows (evidence/02_functions.png):</p>
+<table>
+<tr><th>Address</th><th>New name</th><th>Role</th></tr>
+<tr><td>0x401000</td><td>decode_string</td><td>Decodes an encoded string into a buffer</td></tr>
+<tr><td>0x401048</td><td>uint_to_decimal</td><td>Writes an unsigned integer as decimal text</td></tr>
+<tr><td>0x4010f3</td><td>resolve_apis</td><td>Loads wininet.dll and resolves five functions</td></tr>
+<tr><td>0x4011f3</td><td>sandbox_sleep_check</td><td>Timing check; exits if the sleep was skipped</td></tr>
+<tr><td>0x401234</td><td>main_beacon</td><td>Builds and sends the request, handles the reply</td></tr>
+</table>
+<p><b>A3.</b> The import table lists only five KERNEL32.dll functions: LoadLibraryA, GetProcAddress, GetTickCount, Sleep and ExitProcess. No networking function is imported. The sample hides its networking: it decodes <code>wininet.dll</code> and five WinINet function names at run time and resolves them with GetProcAddress, so a quick look at the imports does not reveal that it talks to the internet (evidence/03_imports.png).</p>
+<p><b>A4.</b> main_beacon (0x401234) calls resolve_apis and then sandbox_sleep_check. It then decodes the user agent, host, verb and path prefix, and appends <code>GetTickCount() mod 10000</code> to the path with uint_to_decimal. Next it calls InternetOpenA, InternetConnectA (port 80, HTTP service), HttpOpenRequestA (GET), HttpSendRequestA and InternetReadFile (up to 255 bytes into 0x403820). Finally it checks and decodes the reply and runs the command.</p>
+
+<h3>B. Behaviour</h3>
+<p><b>B1. String decoder.</b> decode_string at <b>0x401000</b> takes a destination, a source and a length. For each byte it subtracts <b>0x03</b> (<code>sub eax,0x3</code> at 0x40101a) and XORs the result with <b>0x58</b> (<code>xor ecx,0x58</code> at 0x401027), then writes a terminating zero. Formula: <b>plain[i] = ((enc[i] − 0x03) mod 256) XOR 0x58</b> (evidence/04_decoder.png).</p>
+<p><b>B2. Sandbox check.</b> sandbox_sleep_check at 0x4011f3 calls GetTickCount, then <b>Sleep(0xBB8 = 3000 ms)</b>, then GetTickCount again, and subtracts the two readings. At 0x40121f it compares the difference with <b>0x95F (2399 ms)</b>. <code>ja</code> at 0x401224 continues only if more than 2399 ms passed; otherwise it calls ExitProcess(0). A sandbox that fast-forwards Sleep makes the measured time far shorter than 2399 ms, so the sample exits at once without any network traffic, and the sandbox report shows almost no behaviour.</p>
+<p><b>B3. Defeating the check.</b> The original instruction is <code>ja 0x401231</code> at <b>0x401224</b> (bytes 77 0B). I changed it to an unconditional <code>jmp 0x401231</code> (bytes EB 0B) with Binary Ninja's Patch, then Always Branch. The jump to the function's normal exit is now always taken, so ExitProcess is never reached, however short the measured pause. The change is saved in analysis.bndb only (evidence/05_patch_before.png, evidence/06_patch_after.png).</p>
+<p><b>B4. Reading the reply.</b> Replies of 7 bytes or fewer are ignored (0x401375). The first four bytes must be the marker <b>25 5F 2B 3F</b> (<code>%_+?</code>), checked one by one at 0x401384–0x4013ae. Bytes from offset 4 up to length − 4 are XORed with <b>0x11</b> (0x4013de) and copied to the start of the buffer; the last three bytes are skipped. The decoded text is compared with <code>WAIT</code>, which parses digits from offset 5 and calls Sleep(n × 1000), and <code>QUIT</code>, which calls ExitProcess(0) (evidence/07_reply_handler.png).</p>
+<p><b>Captured reply decoded by hand.</b> Reply hex <code>255f2b3f46505845312221212d2d3e</code> (15 bytes). Marker 25 5F 2B 3F matches. Bytes 4 to 11 XOR 0x11: 46→57 W, 50→41 A, 58→49 I, 45→54 T, 31→20 space, 22→33 3, 21→30 0, 21→30 0. The last three bytes (2D 2D 3E) are skipped. Plaintext: <b>WAIT 300</b>, which tells the sample to sleep 300,000 ms.</p>
+
+<h3>C4. How I found and checked the decoder</h3>
+<p>Every reference to the unreadable bytes in .rdata is passed to the same function, 0x401000, together with a buffer and a length. That made 0x401000 the decoder, and its loop (load byte, subtract 3, XOR 0x58, store) confirmed it. I decoded the host's first byte by hand: 0x39 − 0x03 = 0x36, and 0x36 XOR 0x58 = 0x6E, the letter <code>n</code>. I then decoded all ten strings (decoding.csv) and checked them three ways. Each one is readable text of exactly the length the code passes, with no stray bytes. The six library and API names are real Windows names. Each decoded value also matches how the code uses it: for example, the pointer at 0x403800 is called with the user agent and four zeros, which is the signature of InternetOpenA, the name decoded for that slot.</p>
+
+<h2>Indicators</h2>
+<p>All values are defanged. The full list, with strength, lifespan and false-positive reasoning, is in iocs.csv.</p>
+<table>
+<tr><th>Type</th><th>Value</th><th>Strength</th><th>Lifespan</th></tr>
+<tr><td>Domain</td><td><code>node90[.]harbor[.]example[.]org</code></td><td>strong</td><td>short</td></tr>
+<tr><td>URL pattern</td><td><code>hxxp://…/t/beat[.]jsp?k=&lt;0-9999&gt;</code> (GET, TCP 80)</td><td>strong</td><td>medium</td></tr>
+<tr><td>User agent</td><td><code>Mozilla/5.0 (compatible; LanternSync/3.0)</code></td><td>moderate</td><td>medium</td></tr>
+<tr><td>Reply marker</td><td><code>%_+?</code> (25 5F 2B 3F) at the start of the response body</td><td>moderate</td><td>long</td></tr>
+<tr><td>Decoder</td><td>(byte − 0x03) XOR 0x58; code bytes 83 E8 03 … 83 F1 58</td><td>strong</td><td>long</td></tr>
+<tr><td>Behaviour</td><td>GetTickCount, Sleep(3000), GetTickCount, exit if ≤ 2399 ms</td><td>moderate</td><td>long</td></tr>
+</table>
+
+<h2>ATT&amp;CK mapping</h2>
+<table>
+<tr><th>ID</th><th>Technique</th><th>Evidence in this sample</th></tr>
+<tr><td>T1071.001</td><td>Web Protocols</td><td>HTTP GET through WinINet to the C2 on port 80</td></tr>
+<tr><td>T1497.003</td><td>Time Based Checks</td><td>GetTickCount around Sleep(3000); exits if ≤ 2399 ms</td></tr>
+<tr><td>T1027.007</td><td>Dynamic API Resolution</td><td>LoadLibraryA + GetProcAddress for five WinINet functions</td></tr>
+<tr><td>T1027</td><td>Obfuscated Files or Information</td><td>All configuration strings stored encoded in .rdata</td></tr>
+<tr><td>T1140</td><td>Deobfuscate/Decode Files or Information</td><td>Run-time string decoder; XOR 0x11 reply decoding</td></tr>
+<tr><td>T1132.002</td><td>Non-Standard Encoding</td><td>Custom marker plus XOR-encoded reply body</td></tr>
+<tr><td>T1106</td><td>Native API</td><td>Direct Windows API calls through function pointers</td></tr>
+<tr><td>T1129</td><td>Shared Modules</td><td>wininet.dll loaded at run time with LoadLibraryA</td></tr>
+</table>
+
+<h3>D2. Comparison with real malware families</h3>
+<p><b>Bazar (Bazaloader, S0534).</b> MITRE lists Bazar under the same three core techniques as this sample. It uses HTTP and HTTPS on ports 80 and 443 for command and control (T1071.001), hashes API names and resolves them at run time (T1027.007), and uses a timer to delay its core functions (T1497.003) [1][2][3]. The differences are large, though. Bazar resolves APIs by hash rather than by encoded name, encrypts its traffic and can use TLS, has a fallback C2 server, and downloads and runs further payloads; LanternSync does none of these. MITRE also links Bazar to TrickBot campaigns and Wizard Spider, and nothing in this sample points there [1].</p>
+<p><b>Bisonal (S0268).</b> Bisonal performs the closest match to this sample's sandbox check: it compares <code>GetTickCount()</code> readings to detect analysis (T1497.003), and it uses HTTP for C2 (T1071.001) [4]. Talos reports that the 2014 variant moved to WinInet with a hard-coded user agent, and that Bisonal has used simple XOR to hide strings, both of which this sample also does [6]. Bisonal differs in using RC4 for C2 traffic, Base64 encoding, dynamic DNS and a VMware check, and it is attributed to Tonto Team [4][5]. LanternSync uses none of those.</p>
+<p><b>Why overlap does not show a shared author.</b> These techniques are common and well documented. The MITRE page for T1497.003 alone lists dozens of unrelated families, from commodity loaders to state-linked tools [2]. A GetTickCount and Sleep check, WinINet beaconing and XOR string encoding appear in public tutorials and red-team code, so different authors arrive at the same design independently. Linking authors would need shared code (the same functions or constants), shared infrastructure or unique artefacts, and this comparison shows only shared behaviour.</p>
+
+<h2>Detection</h2>
+<ul>
+<li><b>Proxy and web gateway logs:</b> requests to <code>node90[.]harbor[.]example[.]org</code>, any URL matching <code>/t/beat[.]jsp?k=</code> followed by 1 to 4 digits, and the user agent <code>LanternSync/3.0</code>. These give high confidence of a hit when two of the three match.</li>
+<li><b>DNS logs:</b> lookups of the domain, to find hosts even where the proxy is bypassed.</li>
+<li><b>EDR telemetry:</b> an unsigned process that loads wininet.dll through LoadLibraryA with no network imports, sleeps about 3 seconds and then makes an HTTP request. In memory, the decoder bytes 83 E8 03 … 83 F1 58 in a short loop.</li>
+<li><b>Network content:</b> HTTP responses whose body starts with 25 5F 2B 3F.</li>
+</ul>
+<p><b>Which indicators last longest.</b> The decoder, the reply protocol (marker plus XOR 0x11) and the timing behaviour will last longest, because changing them means rewriting the program and its server. The path and user agent will last a medium time. The domain and the hashes will go stale first, because a rebuild or a new domain is cheap. I have <b>moderate confidence</b> in this ranking. The domain, user agent and decoder constants are all stored as data that a builder can swap in a rebuild, so even the decoder's two values may change; the shape of the decoder loop and the reply protocol are less likely to.</p>
+
+<h2>Response</h2>
+<ol>
+<li><b>Contain:</b> isolate any host that requested the domain or the beat[.]jsp path.</li>
+<li><b>Collect:</b> a memory image, the binary, the process tree and the proxy, DNS and EDR logs for the host, before rebooting.</li>
+<li><b>Block:</b> the domain and URL pattern at the proxy and DNS, and alert on the user agent.</li>
+<li><b>Scope:</b> search all proxy and DNS logs for the same indicators, and find how the file was delivered (email, download or another malware's drop).</li>
+<li><b>Recover:</b> the sample sets no persistence, but whatever delivered it may have. Rebuild the host from a known-good image and reset credentials used on it.</li>
+</ol>
+
+<h2>Mitigation</h2>
+<ul>
+<li><b>T1071.001:</b> force web traffic through an authenticating proxy that blocks new or uncategorised domains. The beacon uses plain HTTP to a fixed host, so the proxy would block or record it.</li>
+<li><b>T1497.003:</b> run sandbox analysis in real time, or with sleep-skipping that also adjusts GetTickCount. The check would then pass, and the sandbox would see the network traffic.</li>
+<li><b>T1027.007, T1140, T1106, T1129:</b> use EDR that records API calls and memory, not only imports. The run-time resolution and string decoding hide the sample from import-based and string-based scanning, but not from behavioural monitoring.</li>
+<li><b>All techniques:</b> application allowlisting (execution prevention) would stop an unknown, unsigned executable from starting at all.</li>
+</ul>
+
+<h2>Attribution</h2>
+<p><b>What the evidence supports.</b> One author or builder produced this family and generates variants from a template. Each pack has its own domain, user agent, decoder values, marker and commands, but the code structure is the same. The compile timestamp is zeroed (1970), and the domain is under <code>example[.]org</code>, a name reserved for documentation, so the infrastructure tells us nothing about a real operator.</p>
+<p><b>What it does not support.</b> Any link to a named actor or country, or to Bazar's or Bisonal's operators. The overlap with those families is technique-level only. I hold this assessment with <b>high confidence</b>, because the file contains no code, strings or infrastructure shared with any reported family.</p>
+<p><b>Alternative explanation.</b> The sample may be a training or red-team tool built to look like malware, rather than criminal malware. Its small size, its plain two-command protocol and its fake domain fit that explanation at least as well. I judge it <b>more likely than not</b> to be a test or teaching build (<b>moderate confidence</b>).</p>
+<p><b>What would change my mind.</b> Code shared with a known family (the same decoder routine or marker in a reported sample), the domain resolving to infrastructure used in real campaigns, or a captured reply carrying commands beyond WAIT and QUIT would all raise my estimate that this is part of a real operation.</p>
+
+<h2>References</h2>
+<ol class="small">
+<li>MITRE ATT&amp;CK, "Bazar, Software S0534." <a href="https://attack.mitre.org/software/S0534/">https://attack.mitre.org/software/S0534/</a></li>
+<li>MITRE ATT&amp;CK, "Virtualization/Sandbox Evasion: Time Based Checks, T1497.003." <a href="https://attack.mitre.org/techniques/T1497/003/">https://attack.mitre.org/techniques/T1497/003/</a></li>
+<li>MITRE ATT&amp;CK, "Obfuscated Files or Information: Dynamic API Resolution, T1027.007." <a href="https://attack.mitre.org/techniques/T1027/007/">https://attack.mitre.org/techniques/T1027/007/</a></li>
+<li>MITRE ATT&amp;CK, "Bisonal, Software S0268." <a href="https://attack.mitre.org/software/S0268/">https://attack.mitre.org/software/S0268/</a></li>
+<li>V. Ray and K. Hayashi, "Bisonal Malware Used in Attacks Against Russia and South Korea," Palo Alto Networks Unit 42, 31 July 2018. <a href="https://unit42.paloaltonetworks.com/unit42-bisonal-malware-used-attacks-russia-south-korea/">https://unit42.paloaltonetworks.com/unit42-bisonal-malware-used-attacks-russia-south-korea/</a></li>
+<li>W. Mercer, P. Rascagneres and V. Ventura, "Bisonal: 10 years of play," Cisco Talos, 5 March 2020. <a href="https://blog.talosintelligence.com/bisonal-10-years-of-play/">https://blog.talosintelligence.com/bisonal-10-years-of-play/</a></li>
+</ol>
+<p class="small">Screenshot file names above refer to the evidence/ folder. Replace them with the names of your own Binary Ninja screenshots.</p>
+</body></html>
