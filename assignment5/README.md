@@ -15,7 +15,7 @@ Still to do by the student, in Binary Ninja Free:
 - `analysis.bndb` with the five functions renamed and the patch at 0x401224 (ja to jmp) saved.
 - `evidence/` with at least five screenshots; the report cites file names such as `evidence/01_entry_stub.png`, so rename to match or edit the report.
 - `config.json` and `decoding.csv`, filled in by hand from the templates (values are in the report).
-- `ai_use.md` (at least 15 words) stating how an AI assistant was used.
+- `ai_use.md`: drafted; complete the bracketed "What I did myself" lines so they are true.
 - Name and student number in the report header.
 
 The sample (`.malz`) is deliberately not stored in this repository.
