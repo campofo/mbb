@@ -4,7 +4,7 @@
 
 ## 1.1 Background
 
-Governments, hospitals, banks, telecom operators and researchers now base major decisions on large datasets about individuals. Health records guide disease surveillance and the allocation of resources, mobile money transactions shape credit scoring, and census and survey microdata drive planning and policy. Most of the value of these datasets comes from analysing them, sharing them and publishing statistics drawn from them.
+Governments, hospitals, banks, telecom operators and researchers now base major decisions on large datasets about individuals. Health records guide disease surveillance and the allocation of resources, banking and card transactions shape credit scoring, and census and survey microdata drive planning and policy. Most of the value of these datasets comes from analysing them, sharing them and publishing statistics drawn from them.
 
 The same records hold sensitive facts about real people, such as diagnoses, incomes, locations and family structures, and every statistic released, model trained or dataset shared can leak information about the individuals behind it. Organizations therefore need to extract useful knowledge from personal data while the people in that data expect, and are legally entitled to, protection from disclosure.
 
@@ -38,9 +38,9 @@ Privacy therefore cannot be judged by inspecting a released dataset. It has to b
 
 Organizations cannot simply stop using personal data, and the old way of using it is no longer safe. Privacy-preserving data analysis keeps the value of the data while limiting what can be learned about any one person. Five pressures make it necessary.
 
-The first is legal. Data protection laws place duties on anyone who processes personal data. In Ghana, the [Data Protection Act, 2012 (Act 843)](https://dataprotection.org.gh/compliance/) sets the rules for collecting, using, disclosing and caring for personal data and is enforced by the Data Protection Commission. Data controllers must register with the Commission and notify breaches without undue delay. In Canada, where this project is based, the Personal Information Protection and Electronic Documents Act (PIPEDA) applies to personal information that private-sector organizations collect, use or disclose in the course of commercial activities. It defines personal information as "information about an identifiable individual" (s. 2(1)) and requires it to be "protected by security safeguards appropriate to the sensitivity of the information" (Schedule 1, Principle 4.7). In Europe, the General Data Protection Regulation (GDPR) treats pseudonymised data as personal data, and only truly anonymous data falls outside its scope (Recital 26). Because de-identification is unreliable (Section 1.2), organizations need methods whose protection can be demonstrated.
+The first is legal. Data protection laws place duties on anyone who processes personal data. In Canada, the [Personal Information Protection and Electronic Documents Act (PIPEDA)](https://laws-lois.justice.gc.ca/eng/acts/P-8.6/FullText.html) applies to personal information that private-sector organizations collect, use or disclose in the course of commercial activities, and is overseen by the Office of the Privacy Commissioner of Canada. It defines personal information as "information about an identifiable individual" (s. 2(1)) and requires it to be "protected by security safeguards appropriate to the sensitivity of the information" (Schedule 1, Principle 4.7). Organizations must also report to the Commissioner any breach of security safeguards that creates "a real risk of significant harm to an individual" (s. 10.1(1)). In Europe, the General Data Protection Regulation (GDPR) treats pseudonymised data as personal data, and only truly anonymous data falls outside its scope (Recital 26). Because de-identification is unreliable (Section 1.2), organizations need methods whose protection can be demonstrated.
 
-The second is public trust. People share accurate data only when they believe it will be protected. The US Census Bureau reports that privacy and confidentiality concerns are among the reasons most often given for refusing to take part in surveys, and lower participation produces less representative data and worse decisions. The same holds for patients, mobile money users and research participants in Ghana and elsewhere.
+The second is public trust. People share accurate data only when they believe it will be protected. The US Census Bureau reports that privacy and confidentiality concerns are among the reasons most often given for refusing to take part in surveys, and lower participation produces less representative data and worse decisions. The same holds for patients, bank customers and research participants in Canada and elsewhere.
 
 The third is data sharing. Much of the value of data comes from combining it across institutions: hospitals with research centres, ministries with statistical offices, companies with regulators. Each transfer is a new exposure. Privacy-preserving methods allow statistics, models or synthetic data to be shared in place of raw records.
 
@@ -118,7 +118,7 @@ The main objective is to measure how differential privacy trades accuracy for pr
 
 ### Significance
 
-The results will give data custodians, such as health services, statistical offices and financial institutions, evidence for setting privacy budgets instead of guessing. They will also show where DP is practical today and where its accuracy losses are too high, which helps organizations meet obligations under laws such as Canada's PIPEDA and Ghana's Act 843 without giving up the value of their data.
+The results will give data custodians, such as health services, statistical offices and financial institutions, evidence for setting privacy budgets instead of guessing. They will also show where DP is practical today and where its accuracy losses are too high, which helps organizations meet obligations under laws such as Canada's PIPEDA without giving up the value of their data.
 
 ## References
 
@@ -149,8 +149,6 @@ Machanavajjhala, A., Kifer, D., Gehrke, J. and Venkitasubramaniam, M. (2007) 'l-
 McSherry, F. and Talwar, K. (2007) 'Mechanism design via differential privacy', *48th IEEE Symposium on Foundations of Computer Science (FOCS)*, pp. 94–103.
 
 Narayanan, A. and Shmatikov, V. (2008) 'Robust de-anonymization of large sparse datasets', *IEEE Symposium on Security and Privacy*, pp. 111–125.
-
-Republic of Ghana (2012) *Data Protection Act, 2012 (Act 843)*. [Data Protection Commission](https://dataprotection.org.gh/compliance/)
 
 Rocher, L., Hendrickx, J.M. and de Montjoye, Y.-A. (2019) 'Estimating the success of re-identifications in incomplete datasets using generative models', *Nature Communications*, 10, 3069.
 
