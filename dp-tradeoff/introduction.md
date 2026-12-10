@@ -38,7 +38,7 @@ Privacy therefore cannot be judged by inspecting a released dataset. It has to b
 
 Organizations cannot simply stop using personal data, and the old way of using it is no longer safe. Privacy-preserving data analysis keeps the value of the data while limiting what can be learned about any one person. Five pressures make it necessary.
 
-The first is legal. Data protection laws place duties on anyone who processes personal data. In Ghana, the [Data Protection Act, 2012 (Act 843)](https://dataprotection.org.gh/compliance/) sets the rules for collecting, using, disclosing and caring for personal data and is enforced by the Data Protection Commission. Data controllers must register with the Commission and notify breaches without undue delay. In Europe, the General Data Protection Regulation (GDPR) treats pseudonymised data as personal data, and only truly anonymous data falls outside its scope (Recital 26). Because de-identification is unreliable (Section 1.2), organizations need methods whose protection can be demonstrated.
+The first is legal. Data protection laws place duties on anyone who processes personal data. In Ghana, the [Data Protection Act, 2012 (Act 843)](https://dataprotection.org.gh/compliance/) sets the rules for collecting, using, disclosing and caring for personal data and is enforced by the Data Protection Commission. Data controllers must register with the Commission and notify breaches without undue delay. In Canada, where this project is based, the Personal Information Protection and Electronic Documents Act (PIPEDA) applies to personal information that private-sector organizations collect, use or disclose in the course of commercial activities. It defines personal information as "information about an identifiable individual" (s. 2(1)) and requires it to be "protected by security safeguards appropriate to the sensitivity of the information" (Schedule 1, Principle 4.7). In Europe, the General Data Protection Regulation (GDPR) treats pseudonymised data as personal data, and only truly anonymous data falls outside its scope (Recital 26). Because de-identification is unreliable (Section 1.2), organizations need methods whose protection can be demonstrated.
 
 The second is public trust. People share accurate data only when they believe it will be protected. The US Census Bureau reports that privacy and confidentiality concerns are among the reasons most often given for refusing to take part in surveys, and lower participation produces less representative data and worse decisions. The same holds for patients, mobile money users and research participants in Ghana and elsewhere.
 
@@ -99,26 +99,26 @@ Differential privacy offers provable protection, but its usefulness depends on h
 
 ### Objectives
 
-The main objective is to quantify and explain the privacy-accuracy tradeoff of differential privacy across common analysis tasks. The specific objectives are to:
+The main objective is to measure how differential privacy trades accuracy for protection on a real dataset, and to explain what that means in practice. The specific objectives, set in the project proposal, are to:
 
-1. Implement the Laplace and Gaussian mechanisms for counting, summation, mean and histogram queries.
-2. Measure how error changes as ε varies across a range of values, for example 0.01 to 10.
-3. Examine how dataset size and subgroup size affect accuracy at a fixed ε.
-4. Assess the effect of composition by measuring accuracy when a fixed total budget is split across many queries.
-5. Evaluate the accuracy of a machine learning model trained with DP-SGD against a non-private baseline.
-6. Give practical guidance on choosing ε and mechanisms for organizations working with sensitive data.
+1. Understand differential privacy, including the privacy budget ε and what DP can and cannot protect against.
+2. Compare results with and without DP: produce baseline statistics on a public dataset, repeat them under DP at several privacy levels, and measure the loss of accuracy.
+3. Evaluate the effect on privacy by running a differencing attack, in which an attacker compares two query results to learn about one person, with and without DP.
+4. Compare two ways of adding noise, the Laplace and Gaussian mechanisms, on the same statistics at the same privacy level.
+5. Compare the central and local models of DP, both in who must be trusted and in accuracy on the same data.
+6. Communicate the findings in a plain-language guide to choosing a privacy level.
 
 ### Research questions
 
-1. How does the accuracy of differentially private statistics change as the privacy budget ε decreases?
-2. How do dataset size and subgroup size affect the accuracy achievable at a given ε?
-3. How do the Laplace and Gaussian mechanisms compare in accuracy for the same privacy level?
-4. How much accuracy is lost when a privacy budget is shared across many queries?
-5. What is the cost in predictive performance of training models with differential privacy?
+1. How does the accuracy of differentially private statistics change as the privacy budget ε decreases, and how does group size change that answer?
+2. How well does DP stop a differencing attack at different values of ε?
+3. How do the Laplace and Gaussian mechanisms compare in accuracy at the same privacy level?
+4. How much accuracy does the local model cost compared with the central model?
+5. What do these results mean for an organization choosing ε under laws such as PIPEDA?
 
 ### Significance
 
-The results will give data custodians, such as health services, statistical offices and financial institutions, evidence for setting privacy budgets instead of guessing. They will also show where DP is practical today and where its accuracy losses are too high, which helps organizations meet obligations under laws such as Ghana's Act 843 without giving up the value of their data.
+The results will give data custodians, such as health services, statistical offices and financial institutions, evidence for setting privacy budgets instead of guessing. They will also show where DP is practical today and where its accuracy losses are too high, which helps organizations meet obligations under laws such as Canada's PIPEDA and Ghana's Act 843 without giving up the value of their data.
 
 ## References
 
