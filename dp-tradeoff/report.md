@@ -2,6 +2,8 @@
 
 *Final project report*
 
+**Team members:** Tamanna Chhabra and Margaret Bano-Bioh
+
 # Chapter 1: Introduction
 
 ## 1.1 Background
