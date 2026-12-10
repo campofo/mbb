@@ -182,7 +182,7 @@ Each experiment matches an objective in the proposal. All were run in Python (pa
 
 ## 4.1 Accuracy against ε
 
-The first experiment in the notebook released the >50K count 100 times at each of five privacy levels. The average error was 9.67 people at ε = 0.1, 2.05 at ε = 0.5, 1.19 at ε = 1, 0.22 at ε = 5 and 0.10 at ε = 10. Experiment A repeated this with 1,000 runs and a wider range (Table 4.1 and Figure 4.1).
+The first experiment in the notebook released the >50K count 100 times at each of five privacy levels. The average error was 10.11 people at ε = 0.1, 2.19 at ε = 0.5, 0.95 at ε = 1, 0.19 at ε = 5 and 0.10 at ε = 10. Experiment A repeated this with 1,000 runs and a wider range (Table 4.1 and Figure 4.1).
 
 | ε | Mean absolute error (people) | Relative error | 95% of errors below |
 | --- | --- | --- | --- |
